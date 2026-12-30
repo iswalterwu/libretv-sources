@@ -231,7 +231,7 @@
   "liveSources": [
     {
       "name": "IPTV 直播（自动镜像·点开即看）",
-      "url": "https://cdn.jsdelivr.net/gh/iswalterwu/libretv-sources@main/live.m3u",
+      "url": "https://iswalterwu.github.io/libretv-sources/live.m3u",
       "epg": "http://epg.51zmt.top:8000/e.xml"
     }
   ]
