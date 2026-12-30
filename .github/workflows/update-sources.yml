@@ -1,0 +1,64 @@
+name: update-sources
+
+on:
+  schedule:
+    - cron: "0 18 * * *"     # 每天 UTC 18:00（北京时间 02:00）自动更新
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "sources.json"
+      - "live.m3u"
+      - "README.md"
+
+permissions:
+  contents: write
+
+env:
+  FILTER_ADULT: "1"
+  LIVE_MIRROR_URL: "https://cdn.jsdelivr.net/gh/iswalterwu/libretv-sources@main/live.m3u"
+  LIVE_EPG: "http://epg.51zmt.top:8000/e.xml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 实测点播源 + 构建直播源
+        run: python build_sources.py
+
+      - name: 提交更新后的源列表
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sources.json live.m3u
+          if git diff --cached --quiet; then
+            echo "产物无变化，跳过提交"
+          else
+            git commit -m "chore: 自动更新源列表 $(date -u '+%Y-%m-%d %H:%M UTC')"
+            git push
+          fi
+
+      - name: 写入任务摘要
+        run: |
+          {
+            echo "## LibreTV 订阅源更新完成"
+            echo ""
+            python3 - <<'PY'
+          import json, os
+          d = json.load(open("sources.json"))
+          s = d["sources"]
+          lv = d.get("liveSources") or []
+          print(f"- 列表名：{d['name']}")
+          print(f"- 点播源：**{len(s)}** 个（已过滤 18+）")
+          print(f"- 直播源：**{len(lv)}** 个")
+          if os.path.exists("live.m3u"):
+              n_ch = sum(1 for line in open("live.m3u", encoding="utf-8") if line.startswith("#EXTINF"))
+              print(f"- 直播频道：**{n_ch}** 个")
+          PY
+          } >> $GITHUB_STEP_SUMMARY
