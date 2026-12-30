@@ -80,10 +80,14 @@ FALLBACK = [
 # 强成人词：只放「基本只出现在成人站」的词，避免误伤综合站
 # （辣椒/香蕉/鲨鱼/樱花/奥斯卡/玉兔/乐播/大地 这类大而全站有正片，不算）
 ADULT_WORDS = [
-    "🔞", "成人", "福利", "麻豆", "黑料", "桃花", "黄色仓库", "souav", "xxav",
-    "xingba", "杏吧", "湿乐园", "番号", "fhapi", "av资源", "搜av", "色猫",
-    "老色", "danaizi", "大X子", "情色", "里番", "无码", "swag", "91porn",
-    "美少女", "白嫖", "水机", "香X儿", "黄av", "xiaojizy",
+    "🔞", "18+", "成人", "福利", "麻豆", "黑料", "桃花", "黄色", "souav", "xxav",
+    "xingba", "杏吧", "湿乐园", "番号", "fhapi", "av资源", "搜av", "色猫", "色南国",
+    "老色", "danaizi", "情色", "里番", "无码", "swag", "91porn", "porn", "sex",
+    "美少女", "白嫖", "水机", "黄av", "xiaojizy", "乐播", "鲨鱼", "森林", "辣椒",
+    "玉兔", "155", "jkun", "鸡坤", "母鸡", "精品x", "奥斯卡", "香蕉", "大地",
+    "老鸭", "草榴", "滴滴", "奶香", "抖阴", "精东", "天美", "探花", "传媒", "国产av",
+    "lajiao", "yutu", "senlin", "shayu", "lebo", "aosika", "xiangjiao", "dadi",
+    "didizy", "siwa", "jingpin", "muji", "fanqie", "番茄",
 ]
 
 NAME_SUFFIX = re.compile(r"(资源站|采集站|资源|影视站|影视)$")
@@ -274,7 +278,7 @@ def load_candidates():
         tags = tags or []
         # 先洗掉 🔞/18+ 前缀再判：大而全站有正片，不能因为目录前缀被整源跳过
         plain = ADULT_MARK.sub("", name or "").strip()
-        adult = ("成人" in " ".join(tags)) or looks_adult(plain, desc, api)
+        adult = bool(ADULT_MARK.search(name or "")) or ("成人" in " ".join(tags)) or looks_adult(name, plain, desc, api)
         if FILTER_ADULT and adult:
             return
         seen.add(api)
