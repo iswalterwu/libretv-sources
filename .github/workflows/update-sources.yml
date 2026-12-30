@@ -11,6 +11,10 @@ on:
       - "live.m3u"
       - "README.md"
 
+concurrency:
+  group: update-sources
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
