@@ -20,7 +20,7 @@ permissions:
 
 env:
   FILTER_ADULT: "1"
-  LIVE_MIRROR_URL: "https://cdn.jsdelivr.net/gh/iswalterwu/libretv-sources@main/live.m3u"
+  LIVE_MIRROR_URL: "https://iswalterwu.github.io/libretv-sources/live.m3u"
   LIVE_EPG: "http://epg.51zmt.top:8000/e.xml"
 
 jobs:
