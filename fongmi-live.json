@@ -1,0 +1,26 @@
+{
+  "lives": [
+    {
+      "name": "家庭精选电视（纯IPv4实测秒开）",
+      "type": 0,
+      "url": "https://gcore.jsdelivr.net/gh/iswalterwu/libretv-sources@main/tv.m3u",
+      "epg": "http://epg.51zmt.top:8000/e.xml",
+      "playerType": 2,
+      "boot": true
+    },
+    {
+      "name": "IPTV4 每日自动源（备用）",
+      "type": 0,
+      "url": "https://gcore.jsdelivr.net/gh/vbskycn/iptv@master/tv/iptv4.m3u",
+      "epg": "http://epg.51zmt.top:8000/e.xml",
+      "playerType": 2
+    },
+    {
+      "name": "全量中文频道（备用）",
+      "type": 0,
+      "url": "https://gcore.jsdelivr.net/gh/iswalterwu/libretv-sources@main/live.m3u",
+      "epg": "http://epg.51zmt.top:8000/e.xml",
+      "playerType": 2
+    }
+  ]
+}

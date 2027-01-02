@@ -174,6 +174,7 @@ ADULT_MARK = re.compile(r"🔞|\[18\+\]|\(18\+\)|18\+")
 # 所以由 Actions（海外）拉取后镜像到 Gitee 再分发给 NAS。
 LIVE_SOURCES = [
     ("4K专区", "https://gist.githubusercontent.com/yifanwang-yet/c2c9263066c0c5d20f50ce9b31d40e7e/raw/libretv-4k.m3u"),
+    ("vbskycn IPTV4", "https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u"),
     ("zbds IPTV4", "https://live.zbds.top/tv/iptv4.m3u"),
     ("Guovin 自动测速", "https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u"),
     ("best-fan 全部", "https://raw.githubusercontent.com/best-fan/iptv-sources/main/cn_all.m3u8"),
@@ -498,7 +499,120 @@ def build_live():
         fp.write("\n".join(lines) + "\n")
 
     print(f"[直播] 合并去重后 {len(chans)} 个频道 -> {LIVE_OUT}", file=sys.stderr)
+    build_family_tv(chans)
     return len(chans)
+
+
+FAMILY_CCTV = [
+    ("CCTV-1", "CCTV-1 综合", "CCTV1"), ("CCTV-2", "CCTV-2 财经", "CCTV2"),
+    ("CCTV-3", "CCTV-3 综艺", "CCTV3"), ("CCTV-4", "CCTV-4 中文国际", "CCTV4"),
+    ("CCTV-5", "CCTV-5 体育", "CCTV5"), ("CCTV-5+", "CCTV-5+ 体育赛事", "CCTV5+"),
+    ("CCTV-6", "CCTV-6 电影", "CCTV6"), ("CCTV-7", "CCTV-7 国防军事", "CCTV7"),
+    ("CCTV-8", "CCTV-8 电视剧", "CCTV8"), ("CCTV-9", "CCTV-9 纪录", "CCTV9"),
+    ("CCTV-10", "CCTV-10 科教", "CCTV10"), ("CCTV-11", "CCTV-11 戏曲", "CCTV11"),
+    ("CCTV-12", "CCTV-12 社会与法", "CCTV12"), ("CCTV-13", "CCTV-13 新闻", "CCTV13"),
+    ("CCTV-14", "CCTV-14 少儿", "CCTV14"), ("CCTV-15", "CCTV-15 音乐", "CCTV15"),
+    ("CCTV-16", "CCTV-16 奥林匹克", "CCTV16"), ("CCTV-17", "CCTV-17 农业农村", "CCTV17"),
+    ("CCTV-4K", "CCTV-4K 超高清", "CCTV4K"),
+]
+FAMILY_WEISHI = [
+    "湖南卫视", "浙江卫视", "江苏卫视", "东方卫视", "北京卫视", "广东卫视", "深圳卫视",
+    "山东卫视", "安徽卫视", "四川卫视", "辽宁卫视", "吉林卫视", "黑龙江卫视", "天津卫视",
+    "重庆卫视", "河北卫视", "河南卫视", "湖北卫视", "东南卫视", "江西卫视", "云南卫视",
+    "贵州卫视", "陕西卫视", "山西卫视", "广西卫视", "内蒙古卫视", "新疆卫视", "西藏卫视",
+    "青海卫视", "宁夏卫视", "甘肃卫视", "海南卫视", "厦门卫视", "三沙卫视", "兵团卫视",
+    "凤凰中文", "凤凰资讯", "凤凰香港",
+]
+
+
+def norm_family_channel(raw):
+    s = raw.strip()
+    m = re.match(r"^CCTV[-\s]*(\d+\+?|[48]K)(?:[\s\-_\u4e00-\u9fff]*)$", s, re.I)
+    if m:
+        return f"CCTV-{m.group(1).upper()}"
+    m2 = re.match(r"^CCTV[-\s]*(\d+\+?)\b", s, re.I)
+    if m2:
+        return f"CCTV-{m2.group(1).upper()}"
+    return re.sub(r"[\s\-_]*(HD|FHD|4K|8K|超清|高清|标清|备用\d*|测试|\(\d+\)|\[\w+\])+$", "", s, flags=re.I).strip()
+
+
+def probe_stream_quick(url):
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        t0 = time.time()
+        with urllib.request.urlopen(req, timeout=4, context=CTX) as r:
+            if r.status != 200:
+                return None
+            chunk = r.read(1024)
+            dt = int((time.time() - t0) * 1000)
+            low = chunk[:200].lower()
+            if b"<html" in low or b"<!doctype" in low:
+                return None
+            if b"#EXTM3U" in chunk or (len(chunk) >= 188 and chunk[0] == 0x47) or len(chunk) >= 512:
+                return dt
+    except Exception:
+        return None
+    return None
+
+
+def build_family_tv(chans):
+    """生成纯 IPv4、CCTV-1~17 + 卫视置顶、经连通性探活的家庭电视专表 tv.m3u"""
+    wanted = {k for k, _, _ in FAMILY_CCTV} | set(FAMILY_WEISHI)
+    buckets = {}
+    for name, u, attrs, label in chans:
+        if "[" in u:  # 跳过 IPv6 地址，保证纯 IPv4 家庭宽带可播
+            continue
+        k = norm_family_channel(NAME_NOISE.sub("", name).strip() or name)
+        if k not in wanted:
+            continue
+        lst = buckets.setdefault(k, [])
+        if len(lst) < 10 and not any(x[0] == u for x in lst):
+            lst.append((u, attrs.get("tvg-logo", "")))
+
+    tasks = [(k, u, logo) for k, lst in buckets.items() for u, logo in lst]
+    good = {}
+    with ThreadPoolExecutor(max_workers=32) as ex:
+        futs = {ex.submit(probe_stream_quick, u): (k, u, logo) for k, u, logo in tasks}
+        for f in as_completed(futs):
+            dt = f.result()
+            if dt is not None:
+                k, u, logo = futs[f]
+                good.setdefault(k, []).append((dt, u, logo))
+
+    for k in good:
+        good[k].sort(key=lambda x: x[0])
+
+    # 安全护栏：海外 GitHub Actions 节点若对部分国内源探活偏少（<25 频道），保留上一版已实测 tv.m3u，仅在 ≥25 时刷新
+    if len(good) < 25:
+        print(f"[家庭电视] 仅探活 {len(good)} 个频道，低于安全阈值 25，保留现有 tv.m3u", file=sys.stderr)
+        return
+
+    tv_lines = [f'#EXTM3U x-tvg-url="{LIVE_EPG}"']
+    n_ch = n_st = 0
+    for key, display, tvgid in FAMILY_CCTV:
+        items = good.get(key, [])[:3]
+        if not items:
+            continue
+        n_ch += 1
+        logo = next((lg for _, _, lg in items if lg and "githubusercontent" not in lg), f"https://tb.zbds.top/logo/{tvgid}.png")
+        for _, u, _ in items:
+            tv_lines.append(f'#EXTINF:-1 tvg-id="{tvgid}" tvg-name="{tvgid}" tvg-logo="{logo}" group-title="央视频道",{display}')
+            tv_lines.append(u)
+            n_st += 1
+    for name in FAMILY_WEISHI:
+        items = good.get(name, [])[:3]
+        if not items:
+            continue
+        n_ch += 1
+        logo = next((lg for _, _, lg in items if lg and "githubusercontent" not in lg), f"https://tb.zbds.top/logo/{name}.png")
+        for _, u, _ in items:
+            tv_lines.append(f'#EXTINF:-1 tvg-id="{name}" tvg-name="{name}" tvg-logo="{logo}" group-title="卫视频道",{name}')
+            tv_lines.append(u)
+            n_st += 1
+
+    with open("tv.m3u", "w", encoding="utf-8") as fp:
+        fp.write("\n".join(tv_lines) + "\n")
+    print(f"[家庭电视] 输出 {n_ch} 频道 / {n_st} 条纯 IPv4 实测线路 -> tv.m3u", file=sys.stderr)
 
 
 def main():
