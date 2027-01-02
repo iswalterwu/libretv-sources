@@ -499,7 +499,8 @@ def build_live():
         fp.write("\n".join(lines) + "\n")
 
     print(f"[直播] 合并去重后 {len(chans)} 个频道 -> {LIVE_OUT}", file=sys.stderr)
-    build_family_tv(chans)
+    if os.environ.get("UPDATE_FAMILY_TV", "0") == "1":
+        build_family_tv(chans)
     return len(chans)
 
 
