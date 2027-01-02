@@ -5,7 +5,7 @@
       "type": 0,
       "url": "https://gcore.jsdelivr.net/gh/iswalterwu/libretv-sources@main/tv.m3u",
       "epg": "http://epg.51zmt.top:8000/e.xml",
-      "playerType": 2,
+      "playerType": 1,
       "boot": true
     },
     {
@@ -13,14 +13,14 @@
       "type": 0,
       "url": "https://gcore.jsdelivr.net/gh/vbskycn/iptv@master/tv/iptv4.m3u",
       "epg": "http://epg.51zmt.top:8000/e.xml",
-      "playerType": 2
+      "playerType": 1
     },
     {
       "name": "全量中文频道（备用）",
       "type": 0,
       "url": "https://gcore.jsdelivr.net/gh/iswalterwu/libretv-sources@main/live.m3u",
       "epg": "http://epg.51zmt.top:8000/e.xml",
-      "playerType": 2
+      "playerType": 1
     }
   ]
 }
